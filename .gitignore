@@ -4,3 +4,5 @@ prove/*.png
 prove/*.jpg
 prove/guscio.html
 shot*.html
+orca/pubblicazione/*_any.py
+orca/pubblicazione/*.png
