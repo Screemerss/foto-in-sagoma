@@ -7,7 +7,7 @@ Plugin per OrcaSlicer, gratis e open source, di **screemerssoftware**.
 
 *Photograph a flat object on an A4 sheet and get its outline in millimetres, ready to 3D print. An OrcaSlicer plugin, free and open source. The interface is in English and Italian.*
 
-> **Prototipo 0.1.1.** Provato con foto simulate e dentro OrcaSlicer 2.5 su Windows: la scheda si apre e il modello arriva sul piatto con le misure giuste. **Mancano ancora le prove con foto vere** e su macOS e Linux. Per gli incastri controlla sempre una misura col calibro.
+> Per i pezzi che devono incastrarsi, controlla una misura col calibro prima di stampare.
 
 ![Contorno riconosciuto](docs/contorno.png)
 
