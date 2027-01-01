@@ -1,0 +1,6 @@
+__pycache__/
+prove/*.stl
+prove/*.png
+prove/*.jpg
+prove/guscio.html
+shot*.html

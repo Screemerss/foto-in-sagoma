@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foto in sagoma</title>
+<!--ORCA_BOOT-->
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="motore.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141518);--ink:light-dark(#18191c,#eceef1);--mute:light-dark(#5d626b,#a3a9b3);--line:light-dark(#e3e5e9,#2b2e34);--field:light-dark(#f4f5f7,#1d1f23);--acc:#0b7a75;--acc2:light-dark(#e3f4f3,#12302e);--view:#202328}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:12px max(2vw,16px);border-bottom:1px solid var(--line)}
+h1{font:600 clamp(24px,3vw,32px)/1.05 Outfit,Inter,sans-serif;margin:0}
+header p{margin:0;color:var(--mute);font-size:14px}
+.hact{margin-left:auto;display:flex;gap:8px;align-items:center;align-self:center}
+.kofi{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:20px;background:var(--acc);color:#fff;font:600 14px Inter,sans-serif;text-decoration:none}
+.langb{min-height:40px;min-width:48px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer}
+main{flex:1;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);min-height:0}
+aside{overflow-y:auto;border-right:1px solid var(--line);padding:14px max(1.5vw,16px) 40px}
+#view{position:relative;background:var(--view);min-height:420px;display:flex;flex-direction:column}
+#cvwrap{flex:1;position:relative;min-height:0}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;align-items:center}
+.bar.top{position:absolute;top:0;left:0;right:0;z-index:2}
+.tog{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #4a4f58;background:#2b2f36;color:#e9ebee;font:500 14px Inter,sans-serif;cursor:pointer}
+.tog[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#stats{color:#c4c9d1;font-size:13px;margin-left:auto}
+#warn{margin:0;padding:0 14px 12px;list-style:none;display:grid;gap:6px}
+#warn li{background:#3b2a1b;color:#ffd9bd;border-radius:8px;padding:7px 11px;font-size:13px}
+#warn li.ok{background:#1f3326;color:#c7efd2}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:14px 0 8px}
+legend{font:600 17px Outfit,Inter,sans-serif;padding:0 8px 0 0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px;align-items:center;margin:8px 0}
+.row label{font-size:14px}
+.row.chk{grid-template-columns:24px minmax(0,1fr)}
+.row.sl{grid-template-columns:64px minmax(0,1fr)}
+input[type=number],select{width:100%;min-height:40px;font:16px Inter,sans-serif;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:6px;align-items:center}
+.rng output{font-size:13px;color:var(--mute);text-align:right}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#drop{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;border:2px dashed var(--line);border-radius:12px;padding:10px;cursor:pointer}
+#drop.over{border-color:var(--acc);background:var(--acc2)}
+#thumb{width:96px;height:72px;border-radius:6px;background:#888;object-fit:contain}
+#drop b{display:block;font-weight:600}
+#drop span{color:var(--mute);font-size:13px}
+#modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 4px}
+#modes button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:66px;padding:6px 4px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer}
+#modes button small{font:400 12px Inter,sans-serif;color:var(--mute);text-align:center;line-height:1.25}
+#modes button[aria-pressed=true]{border-color:var(--acc);background:var(--acc2);color:var(--acc)}
+.depth{display:flex;justify-content:space-between;align-items:center;margin:6px 0;padding:8px 12px;border-radius:8px;background:var(--acc2);font-size:14px}
+.depth b{font:600 18px Outfit,Inter,sans-serif;color:var(--acc)}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.btn{width:100%;min-height:46px;border-radius:10px;border:0;background:var(--acc);color:#fff;font:600 15px Inter,sans-serif;cursor:pointer;margin:6px 0}
+.btn.sec{background:var(--field);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:wait}
+:root{color-scheme:light dark}
+#modes button[aria-pressed=true]{color:var(--ink);border-width:2px}
+#logo{width:48px;height:48px;flex:none;align-self:center;border-radius:11px;box-shadow:0 0 0 1px light-dark(#0000,#ffffff2e)}
+#brand{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+header p{align-self:center}
+[hidden]{display:none!important}
+body,.btn,.tog,select,input,#modes button,.langb,.kofi{font-family:Inter,"Segoe UI",system-ui,sans-serif}
+h1,legend{font-family:Outfit,"Segoe UI",system-ui,sans-serif}
+html,body{overflow:hidden}
+main{overflow:hidden}
+#cvwrap{overflow:hidden}
+canvas#c2{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.row output{font-size:14px;text-align:right}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;align-items:center;min-height:60px;color:#c4c9d1;font-size:13px}
+.tools input{width:96px;min-height:40px;background:#2b2f36;color:#e9ebee;border-color:#4a4f58}
+.list{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) 92px 40px;gap:6px;align-items:center;font-size:14px}
+.list button{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);cursor:pointer;font-size:18px}
+#msg{font-size:14px;margin:8px 0;overflow-wrap:anywhere;min-height:1.5em}
+@media(max-width:760px){html,body{overflow:auto}main{grid-template-columns:minmax(0,1fr);overflow:visible}#view{order:-1;height:62vh}aside{border-right:0}}
+</style>
+</head>
+<body>
+<header><svg id="logo" viewBox="0 0 1024 1024" role="img" aria-label="screemerssoftware"><rect width="1024" height="1024" rx="224" fill="#15171c"/><polygon points="782,202 377,202 192,387 377,572 420.18,572 540.18,452 426.706,452 361.706,387 426.706,322 662,322" fill="#ff4b2b"/><polygon points="242,822 647,822 832,637 647,452 603.82,452 483.82,572 597.294,572 662.294,637 597.294,702 362,702" fill="#ffffff"/></svg><div><h1 data-i="Foto in sagoma|Photo to outline"></h1><small id="brand" data-i="di screemerssoftware|by screemerssoftware"></small></div><p data-i="Fotografa un oggetto piatto su un foglio A4 e ottieni la sagoma in millimetri|Photograph a flat object on an A4 sheet and get its outline in millimetres"></p>
+<div class="hact"><button class="langb" id="lang" type="button"></button><a class="langb" style="display:inline-flex;align-items:center;text-decoration:none" href="https://github.com/Screemerss/foto-in-sagoma" target="_blank" rel="noopener">GitHub</a><a class="kofi" href="https://ko-fi.com/screemerss" target="_blank" rel="noopener">Ko-fi</a></div></header>
+<main><aside>
+<label id="drop"><canvas id="thumb" width="96" height="72"></canvas><div><b data-i="Scegli la foto|Choose the photo"></b><span id="imgname"></span></div><input id="file" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+<p class="hint" data-i="Oggetto al centro di un foglio bianco ben steso, tutto il foglio nell'inquadratura, telefono in alto e il più possibile parallelo al tavolo, luce senza ombre nette.|Object in the middle of a flat white sheet, whole sheet in the picture, phone high up and as parallel to the table as you can, light without hard shadows."></p>
+<fieldset><legend data-i="Foglio|Sheet"></legend>
+<div class="row"><label for="fmt" data-i="Formato|Size"></label><select id="fmt"><option>A4</option><option>A3</option><option>A5</option><option>Letter</option></select></div>
+<div class="row"><span id="verso" style="font-size:14px"></span><button class="btn sec" id="swap" type="button" style="margin:0;min-height:40px" data-i="Gira|Turn"></button></div>
+</fieldset>
+<fieldset><legend data-i="Contorno|Outline"></legend>
+<div class="row sl"><label for="thr" data-i="Soglia|Threshold"></label><div class="rng"><input type="range" id="thr" min="5" max="85"><output id="thro"></output></div></div>
+<div class="row sl"><label for="smooth" data-i="Liscia|Smooth"></label><div class="rng"><input type="range" id="smooth" min="0" max="1" step="0.1"><output id="smootho"></output></div></div>
+<button class="btn sec" id="auto" type="button" data-i="Soglia automatica|Automatic threshold"></button>
+<ul class="list" id="edits"></ul><p class="hint" id="edhint"></p>
+</fieldset>
+<fieldset><legend data-i="Cosa creare|What to make"></legend>
+<div id="modes"><button type="button" data-m="copia"><span data-i="Copia|Copy"></span><small data-i="il pezzo uguale|the same part"></small></button><button type="button" data-m="vassoio"><span data-i="Vassoio|Tray"></span><small data-i="alloggiamento su misura|fitted recess"></small></button><button type="button" data-m="muro"><span data-i="A muro|Wall"></span><small data-i="supporto da avvitare|screw-on holder"></small></button></div>
+<div id="params"></div>
+</fieldset>
+<button class="btn" id="go" type="button"></button><p id="msg" role="status"></p>
+</aside>
+<section id="view">
+<div class="bar"><button class="tog" data-v="foto" data-i="1. Foto|1. Photo"></button><button class="tog" data-v="contorno" data-i="2. Contorno|2. Outline"></button><button class="tog" data-v="modello" data-i="3. Modello|3. Model"></button><span id="stats"></span></div>
+<div class="tools" id="tools"></div>
+<div id="cvwrap"><canvas id="cv"></canvas><canvas id="c2"></canvas></div>
+<ul id="warn" style="padding-top:10px"></ul>
+</section></main>
+<script>
+'use strict';
+const $=i=>document.getElementById(i),M=window.Motore,BOOT=window.ORCA_BOOT||{},ORCA=window.ORCA_BRIDGE||null,PLATE=ORCA&&BOOT.plate!==false;
+const mem={get:k=>{try{return localStorage.getItem('sagoma.'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('sagoma.'+k,v)}catch(e){}}};
+const LANG=BOOT.lang||mem.get('lang')||((navigator.language||'').startsWith('it')?'it':'en'),L=(a,b)=>LANG==='en'?b:a,fmt=(x,d=1)=>x.toFixed(d).replace('.',LANG==='it'?',':'.'),num=v=>parseFloat(String(v).replace(',','.'));
+document.documentElement.lang=LANG;document.title=L('Foto in sagoma','Photo to outline');document.querySelectorAll('[data-i]').forEach(e=>e.textContent=L(...e.dataset.i.split('|')));
+$('lang').textContent=L('EN','IT');$('lang').title=L('Switch to English','Passa all\'italiano');$('lang').onclick=()=>{const l=L('en','it');if(ORCA)ORCA.setLang(l);else{mem.set('lang',l);location.reload();}};
+const V2=p=>p.map(a=>new THREE.Vector2(a[0],a[1]));M.setTriangulate((o,h)=>THREE.ShapeUtils.triangulateShape(V2(o),h.map(V2)));
+const msg=t=>{$('msg').textContent=t;};
+// ---------- stato ----------
+const DEF={mode:'copia',fmt:'A4',smooth:0,copia:{thick:4,grow:0},vassoio:{gap:.5,depth:10,floor:2,wall:6,notch:22},muro:{gap:.6,depth:8,floor:3,wall:6,lip:25,front:2.4,screw:4.5}};
+let P=structuredClone(DEF);try{const s=JSON.parse(mem.get('p')||'{}');for(const k in DEF)if(typeof s[k]===typeof DEF[k])P[k]=typeof DEF[k]==='object'?{...DEF[k],...s[k]}:s[k];}catch(e){}
+const store=()=>mem.set('p',JSON.stringify(P));
+let IMG=null,NAME='',Q=null,SIZE=null,FOUND=false,R=null,D=null,THR=.4,OUT=null,ED=null,MODEL=null,VIEW='foto',TOOL='pan',PEND=null,PHOTO=null,FLAT=null;
+const T2={foto:null,contorno:null}; // zoom e posizione delle due viste 2D
+const FIELDS={copia:[['thick','Spessore del pezzo','Part thickness',.4,100,.1],['grow','Allarga o stringi il bordo','Grow or shrink the edge',-3,3,.05]],
+ vassoio:[['gap','Gioco attorno','Clearance around',0,5,.1],['depth','Profondità dell\'incavo','Recess depth',1,100,.5],['floor','Fondo','Floor',.6,10,.2],['wall','Bordo attorno','Rim width',2,40,.5],['notch','Incavi per le dita (0 = no)','Finger notches (0 = none)',0,60,1]],
+ muro:[['gap','Gioco attorno','Clearance around',.2,5,.1],['depth','Spessore dell\'attrezzo + gioco','Tool thickness + clearance',2,80,.5],['floor','Piastra dietro','Back plate',1.6,12,.2],['wall','Bordo attorno','Rim width',3,40,.5],['lip','Altezza del labbro in basso','Height of the bottom lip',5,80,1],['front','Spessore del labbro','Lip thickness',1,8,.2],['screw','Foro delle viti','Screw hole',2.5,8,.1]]};
+function params(){document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===P.mode));$('params').replaceChildren(...FIELDS[P.mode].map(([k,it,en,a,b,s])=>{const r=document.createElement('div');r.className='row';const l=document.createElement('label'),i=document.createElement('input');l.textContent=L(it,en)+' (mm)';l.htmlFor=i.id='p-'+k;i.type='number';i.min=a;i.max=b;i.step=s;i.value=P[P.mode][k];
+ i.onchange=()=>{const v=num(i.value);P[P.mode][k]=Number.isFinite(v)?Math.min(b,Math.max(a,v)):DEF[P.mode][k];i.value=P[P.mode][k];store();build();};r.append(l,i);return r;}));
+ const r=document.createElement('div');r.className='row';r.innerHTML='<label for="p-rot"></label><input id="p-rot" type="number" step="1">';r.firstChild.textContent=L('Rotazione (gradi)','Rotation (degrees)');const i=r.lastChild;i.value=ED?ED.rot:0;i.onchange=()=>{if(ED){ED.rot=num(i.value)||0;build(true);}};const b=document.createElement('button');b.type='button';b.className='btn sec';b.textContent=L('Ruota di 90°','Rotate by 90°');b.onclick=()=>{if(ED){ED.rot=(ED.rot+90)%360;i.value=ED.rot;build(true);}};$('params').append(r,b);
+ if(P.mode==='muro'){const h=document.createElement('p');h.className='hint';h.textContent=L('L\'attrezzo scende dietro il labbro: per toglierlo lo sollevi e lo tiri in avanti. Ruota la sagoma finché nel modello l\'attrezzo è dritto, con il lato da appoggiare in basso.','The tool drops behind the lip: lift it and pull it forward to take it out. Rotate the outline until the tool stands upright in the model, with the resting side down.');$('params').append(h);}}
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{P.mode=b.dataset.m;store();params();if(OUT){setView('modello');build(true);}});
+// ---------- foto ----------
+function readFile(f){if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,4500/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);usePhoto(c,f.name);};
+ im.onerror=()=>{URL.revokeObjectURL(u);msg(/hei[cf]$/i.test(f.name)||/hei[cf]/.test(f.type)?L('Le foto HEIC dell\'iPhone non si aprono qui: salvala come JPG (Impostazioni → Fotocamera → Formati → Più compatibile).','iPhone HEIC photos cannot be opened here: save it as JPG (Settings → Camera → Formats → Most Compatible).'):L('Non riesco a leggere questa immagine: ','Cannot read this image: ')+f.name);};im.src=u;}
+function usePhoto(c,name){msg('');PHOTO=c;NAME=name;IMG=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height);IMG={data:IMG.data,w:c.width,h:c.height};const t=$('thumb').getContext('2d'),k=Math.min(96/c.width,72/c.height);t.clearRect(0,0,96,72);t.drawImage(c,(96-c.width*k)/2,(72-c.height*k)/2,c.width*k,c.height*k);$('imgname').textContent=name;
+ T2.foto=T2.contorno=null;Q=M.findSheet(IMG);FOUND=!!Q;if(!Q){const w=c.width,h=c.height;Q=[[w*.15,h*.15],[w*.85,h*.15],[w*.85,h*.85],[w*.15,h*.85]];}SIZE=M.sheetSize(Q,IMG.w,IMG.h,P.fmt);fresh();VIEW=FOUND?'contorno':'foto';run(true);setView(VIEW);}
+function fresh(){ED={rounds:[],off:[],measures:[],rot:0};PEND=null;params();}
+function run(auto){ // foglio -> foto raddrizzata -> contorno
+ R=M.rectify(IMG,Q,SIZE);if(!R){OUT=null;warn();return;}FLAT=document.createElement('canvas');FLAT.width=R.w;FLAT.height=R.h;FLAT.getContext('2d').putImageData(new ImageData(R.data,R.w,R.h),0,0);D=M.darkness(R);if(auto)THR=M.autoThreshold(D);$('verso').textContent=SIZE[0]>SIZE[1]?L('Orizzontale nella foto','Landscape in the photo'):L('Verticale nella foto','Portrait in the photo');trace();}
+function trace(){OUT=R&&M.outline(R,D,{thr:THR,smooth:P.smooth});ED.off=[];$('thr').value=Math.round(THR*100);$('thro').textContent=Math.round(THR*100);$('smooth').value=P.smooth;$('smootho').textContent=fmt(+P.smooth);edits();build(true);}
+const redo=()=>{if(ED.rounds.length||ED.measures.length){ED.rounds=[];ED.measures=[];msg(L('Il foglio è cambiato: ho tolto fori e misure aggiunti prima.','The sheet changed: holes and measurements added before were removed.'));}T2.contorno=null;run(true);};
+$('file').onchange=e=>{readFile(e.target.files[0]);e.target.value='';};const dr=$('drop');
+addEventListener('dragover',e=>{e.preventDefault();dr.classList.add('over');});addEventListener('dragleave',()=>dr.classList.remove('over'));addEventListener('drop',e=>{e.preventDefault();dr.classList.remove('over');readFile(e.dataTransfer.files[0]);});
+document.addEventListener('paste',e=>{const i=[...((e.clipboardData||{}).items||[])].find(i=>i.type.startsWith('image/'));if(i)readFile(i.getAsFile());});
+$('fmt').value=P.fmt;$('fmt').onchange=()=>{P.fmt=$('fmt').value;store();SIZE=M.sheetSize(Q,IMG.w,IMG.h,P.fmt);redo();};$('swap').onclick=()=>{SIZE=[SIZE[1],SIZE[0]];redo();};
+let tm;const later=f=>{clearTimeout(tm);tm=setTimeout(f,120);};
+$('thr').oninput=()=>{THR=$('thr').value/100;$('thro').textContent=$('thr').value;later(trace);};$('smooth').oninput=()=>{P.smooth=+$('smooth').value;store();$('smootho').textContent=fmt(P.smooth);later(trace);};$('auto').onclick=()=>{THR=M.autoThreshold(D);trace();};
+// ---------- fori e misure ----------
+function edits(){const u=$('edits'),row=(t,v,set,del)=>{const l=document.createElement('li'),s=document.createElement('span'),i=document.createElement('input'),b=document.createElement('button');s.textContent=t;i.type='number';i.step='0.05';i.min='0.1';i.value=v;i.setAttribute('aria-label',t);i.onchange=()=>{const n=num(i.value);if(n>0)set(n);edits();build();};b.type='button';b.textContent='×';b.setAttribute('aria-label',L('Togli','Remove'));b.onclick=()=>{del();edits();build();};l.append(s,i,b);return l;};
+ u.replaceChildren(...ED.measures.map((m,i)=>row(L('Misura reale ','Real size ')+(i+1)+' (mm)',m.mm,v=>m.mm=v,()=>ED.measures.splice(i,1))),...ED.rounds.map((r,i)=>row(L('Foro tondo ','Round hole ')+(i+1)+' (Ø mm)',r.d,v=>r.d=v,()=>ED.rounds.splice(i,1))));
+ const [a,b]=M.caliper(ED.measures);$('edhint').textContent=ED.measures.length?L('Correzione: ','Correction: ')+(Math.abs(a-b)<1e-6?fmt((a-1)*100,2)+'%':L('larghezza ','width ')+fmt((a-1)*100,2)+'%, '+L('altezza ','height ')+fmt((b-1)*100,2)+'%'):L('Per gli incastri precisi misura un lato col calibro e riportalo con "Misura": corregge anche l\'errore dovuto allo spessore.','For precise fits measure one side with a caliper and enter it with "Measure": it also corrects the error caused by thickness.');}
+function snap(p){let b=null,m=2;for(const l of [OUT.outer,...OUT.holes])for(let i=0,j=l.length-1;i<l.length;j=i++){const a=l[j],c=l[i],dx=c[0]-a[0],dy=c[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1))),q=[a[0]+t*dx,a[1]+t*dy],d=M.dist(p,q);if(d<m){m=d;b=q;}}return b||p;}
+function click2(p){if(!OUT)return;if(TOOL==='misura'){const s=snap(p);if(!PEND)PEND=s;else{if(M.dist(PEND,s)>2){const[a,b]=M.caliper(ED.measures);ED.measures.push({a:PEND,b:s,mm:+Math.hypot((s[0]-PEND[0])*a,(s[1]-PEND[1])*b).toFixed(2)});edits();const i=$('edits').children[ED.measures.length-1].querySelector('input');i.focus();i.select();msg(L('Scrivi la misura vera presa col calibro.','Type the real size taken with the caliper.'));}PEND=null;}draw();return;}
+ const h=OUT.holes.findIndex(l=>M.inside(l,...p));
+ if(TOOL==='foro'){if(h>=0&&!ED.off.includes(h)){const b=M.bbox([OUT.holes[h]]),[sx,sy]=M.caliper(ED.measures);ED.rounds.push({p:[(b[0]+b[2])/2,(b[1]+b[3])/2],d:+(2*Math.sqrt(Math.abs(M.area(OUT.holes[h]))*sx*sy/Math.PI)).toFixed(2)});}else if(M.inside(OUT.outer,...p))ED.rounds.push({p,d:num($('dia')&&$('dia').value)||4});else return;edits();build();return;}
+ if(h>=0){ED.off=ED.off.includes(h)?ED.off.filter(x=>x!==h):[...ED.off,h];build();}}
+function tools(){const t=$('tools');t.hidden=VIEW==='modello';t.replaceChildren();if(VIEW==='foto'){t.textContent=L('Trascina i quattro angoli se non stanno sugli angoli del foglio. Rotella: ingrandisci.','Drag the four corners if they are not on the corners of the sheet. Wheel: zoom.');const b=document.createElement('button');b.className='tog';b.textContent=L('Cerca di nuovo','Detect again');b.onclick=()=>{const q=M.findSheet(IMG);if(!q)return msg(L('Foglio non trovato: sistema gli angoli a mano.','Sheet not found: set the corners by hand.'));Q=q;FOUND=true;SIZE=M.sheetSize(Q,IMG.w,IMG.h,P.fmt);redo();};t.append(b);return;}
+ if(VIEW!=='contorno')return;const H={pan:L('Clicca un foro per chiuderlo o riaprirlo. Rotella: ingrandisci. Trascina: sposta.','Click a hole to close or reopen it. Wheel: zoom. Drag: move.'),foro:L('Clicca dentro un foro per renderlo tondo, o sul pezzo per farne uno nuovo.','Click inside a hole to make it round, or on the part to add one.'),misura:L('Clicca i due estremi di un lato che hai misurato.','Click the two ends of a side you measured.')};
+ for(const[k,n]of[['pan',L('Sposta','Move')],['foro',L('Foro tondo','Round hole')],['misura',L('Misura','Measure')]]){const b=document.createElement('button');b.className='tog';b.textContent=n;b.setAttribute('aria-pressed',TOOL===k);b.onclick=()=>{TOOL=k;PEND=null;tools();draw();};t.append(b);}
+ if(TOOL==='foro'){const i=document.createElement('input');i.id='dia';i.type='number';i.value=mem.get('dia')||4;i.min=.5;i.step=.1;i.setAttribute('aria-label',L('Diametro in mm','Diameter in mm'));i.onchange=()=>mem.set('dia',i.value);t.append(i,'Ø mm');}t.append(P.mode!=='copia'&&TOOL!=='misura'?L('Vassoio e supporto a muro usano solo il contorno esterno: i fori contano nella Copia.','Tray and wall holder only use the outer edge: holes matter in the Copy.'):H[TOOL]);}
+// ---------- viste 2D ----------
+const c2=$('c2'),wrap=$('cvwrap');const dims=()=>VIEW==='foto'?[IMG.w,IMG.h]:SIZE;
+function tf(){let t=T2[VIEW];if(!t){const[w,h]=dims(),W=wrap.clientWidth,H=wrap.clientHeight,s=Math.min(W/w,H/h)*.94;t=T2[VIEW]={s,x:(W-w*s)/2,y:(H-h*s)/2};if(VIEW==='contorno'&&OUT){const b=M.bbox([OUT.outer]),m=12,z=Math.min(W/(b[2]-b[0]+2*m),H/(b[3]-b[1]+2*m));t.s=z;t.x=W/2-(b[0]+b[2])/2*z;t.y=H/2-(b[1]+b[3])/2*z;}}return t;}
+function draw(){if(VIEW==='modello'||!IMG)return;const r=Math.min(2,devicePixelRatio),W=wrap.clientWidth,H=wrap.clientHeight;if(!W||!H)return;c2.width=W*r;c2.height=H*r;const x=c2.getContext('2d'),t=tf(),S=p=>[p[0]*t.s+t.x,p[1]*t.s+t.y];x.scale(r,r);x.imageSmoothingEnabled=t.s<(VIEW==='foto'?3:24);
+ const path=l=>{x.beginPath();l.forEach((p,i)=>x[i?'lineTo':'moveTo'](...S(p)));x.closePath();},dot=(p,c,z=5)=>{x.beginPath();x.arc(...S(p),z,0,7);x.fillStyle=c;x.fill();x.strokeStyle='#fff';x.lineWidth=1.5;x.stroke();};
+ if(VIEW==='foto'){x.drawImage(PHOTO,t.x,t.y,IMG.w*t.s,IMG.h*t.s);path(Q);x.lineWidth=2;x.strokeStyle='#19d3c5';x.stroke();Q.forEach(p=>{x.beginPath();x.arc(...S(p),11,0,7);x.fillStyle='#19d3c555';x.fill();x.strokeStyle='#19d3c5';x.stroke();x.beginPath();x.arc(...S(p),1.5,0,7);x.fillStyle='#fff';x.fill();});
+  if(DRAG&&DRAG.c!=null){const p=Q[DRAG.c],z=Math.max(4,t.s*5),s=S(p),n=150,ox=s[0]<W/2?W-n-14:14;x.save();x.beginPath();x.rect(ox,14,n,n);x.clip();x.fillStyle='#000';x.fillRect(ox,14,n,n);x.imageSmoothingEnabled=false;x.drawImage(PHOTO,ox+n/2-(p[0]+.5)*z,14+n/2-(p[1]+.5)*z,IMG.w*z,IMG.h*z);x.strokeStyle='#19d3c5';x.lineWidth=1;x.beginPath();x.moveTo(ox+n/2,14);x.lineTo(ox+n/2,14+n);x.moveTo(ox,14+n/2);x.lineTo(ox+n,14+n/2);x.stroke();x.restore();x.strokeStyle='#fff';x.strokeRect(ox,14,n,n);}return;}
+ x.drawImage(FLAT,t.x,t.y,SIZE[0]*t.s,SIZE[1]*t.s);if(!OUT)return;x.lineWidth=2;path(OUT.outer);x.strokeStyle='#ff3d7f';x.stroke();OUT.holes.forEach((h,i)=>{path(h);if(ED.off.includes(i)){x.fillStyle='#ff3d7f66';x.fill();x.setLineDash([4,4]);}x.stroke();x.setLineDash([]);});
+ const[sx,sy]=M.caliper(ED.measures);for(const q of ED.rounds){x.beginPath();x.ellipse(...S(q.p),q.d/2/sx*t.s,q.d/2/sy*t.s,0,0,7);x.strokeStyle=MODEL&&MODEL.S.bad.includes(q)?'#ffb020':'#19d3c5';x.stroke();dot(q.p,'#19d3c5',3);}
+ x.font='600 14px "Segoe UI",sans-serif';for(const m of ED.measures){x.beginPath();x.moveTo(...S(m.a));x.lineTo(...S(m.b));x.strokeStyle='#ffd23f';x.stroke();dot(m.a,'#ffd23f');dot(m.b,'#ffd23f');const c=S([(m.a[0]+m.b[0])/2,(m.a[1]+m.b[1])/2]),s=fmt(m.mm,2)+' mm',w=x.measureText(s).width;x.fillStyle='#202328dd';x.fillRect(c[0]-w/2-6,c[1]-26,w+12,22);x.fillStyle='#ffd23f';x.fillText(s,c[0]-w/2,c[1]-10);}if(PEND)dot(PEND,'#ffd23f');}
+let DRAG=null;const pos=e=>{const b=c2.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top];},world=p=>{const t=tf();return[(p[0]-t.x)/t.s,(p[1]-t.y)/t.s];};
+c2.addEventListener('pointerdown',e=>{if(!IMG)return;c2.setPointerCapture(e.pointerId);const p=pos(e),t=tf();DRAG={p,x:t.x,y:t.y,moved:false,c:null};if(VIEW==='foto'){const i=Q.map((q,i)=>[M.dist([q[0]*t.s+t.x,q[1]*t.s+t.y],p),i]).sort((a,b)=>a[0]-b[0])[0];if(i[0]<26){DRAG.c=i[1];DRAG.q=[...Q[i[1]]];}}draw();});
+c2.addEventListener('pointermove',e=>{if(!DRAG)return;const p=pos(e),t=tf();if(M.dist(p,DRAG.p)>4)DRAG.moved=true;if(!DRAG.moved)return;if(DRAG.c!=null){Q[DRAG.c]=[Math.max(0,Math.min(IMG.w-1,DRAG.q[0]+(p[0]-DRAG.p[0])/t.s)),Math.max(0,Math.min(IMG.h-1,DRAG.q[1]+(p[1]-DRAG.p[1])/t.s))];}else{t.x=DRAG.x+p[0]-DRAG.p[0];t.y=DRAG.y+p[1]-DRAG.p[1];}draw();});
+c2.addEventListener('pointerup',e=>{const d=DRAG;DRAG=null;if(!d)return;if(d.c!=null&&d.moved){FOUND=true;SIZE=M.sheetSize(Q,IMG.w,IMG.h,P.fmt);redo();}else if(!d.moved&&VIEW==='contorno')click2(world(d.p));draw();});c2.addEventListener('pointercancel',()=>{DRAG=null;draw();});
+c2.addEventListener('wheel',e=>{if(!IMG)return;e.preventDefault();const p=pos(e),t=tf(),k=Math.exp(-e.deltaY*.0015);t.x=p[0]-(p[0]-t.x)*k;t.y=p[1]-(p[1]-t.y)*k;t.s*=k;draw();},{passive:false});
+function setView(v){VIEW=v;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));$('cv').style.visibility=v==='modello'?'':'hidden';c2.hidden=v==='modello';tools();draw();}
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+// ---------- modello ----------
+let three=null;try{const cv=$('cv'),re=new THREE.WebGLRenderer({canvas:cv,antialias:true}),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,1,5000),ctl=new THREE.OrbitControls(cam,cv);re.setPixelRatio(Math.min(2,devicePixelRatio));sc.background=new THREE.Color(0x202328);sc.add(new THREE.HemisphereLight(0xffffff,0x30343a,.38));for(const[i,...p]of[[.5,-1,1.2,.8],[.15,1,.5,-.6]]){const l=new THREE.DirectionalLight(0xffffff,i);l.position.set(...p);sc.add(l);}const g=new THREE.Group();g.rotation.x=-Math.PI/2;sc.add(g);three={re,sc,cam,ctl,g};(function loop(){if(VIEW==='modello'){ctl.update();re.render(sc,cam);}requestAnimationFrame(loop);})();}catch(e){console.error(e);}
+function size(){const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;if(three){three.re.setSize(w,h,false);three.cam.aspect=w/h;three.cam.updateProjectionMatrix();}T2.foto=T2.contorno=null;draw();}new ResizeObserver(size).observe(wrap);
+function warn(extra=[]){const w=[];if(!FOUND)w.push(L('Foglio non trovato: nella scheda Foto trascina i quattro angoli sugli angoli del foglio.','Sheet not found: in the Photo tab drag the four corners onto the corners of the sheet.'));if(!OUT)w.push(L('Nessun oggetto riconosciuto: cambia la soglia, o usa una luce migliore. Gli oggetti bianchi o lucidi si vedono male sul foglio.','No object found: change the threshold, or use better light. White or shiny objects are hard to see on the sheet.'));else{if(OUT.touches)w.push(L('L\'oggetto tocca il bordo del foglio: la sagoma può essere tagliata.','The object touches the edge of the sheet: the outline may be cut off.'));if(OUT.others)w.push(L('Ci sono altri oggetti o ombre: uso solo il più grande.','There are other objects or shadows: only the largest is used.'));if(THR<.17)w.push(L('Poco contrasto con il foglio: controlla bene il contorno.','Low contrast with the sheet: check the outline carefully.'));}w.push(...extra);$('warn').replaceChildren(...w.map(t=>{const l=document.createElement('li');l.textContent=t;return l;}));}
+function build(reframe){MODEL=null;$('go').disabled=true;$('stats').textContent='';if(!OUT){warn();if(three)three.g.clear();draw();return;}const ex=[];try{const S=M.toModel(OUT,ED),m=(P.mode==='copia'?M.copy:P.mode==='vassoio'?M.tray:M.hanger)(S,P[P.mode]),c=M.check(m.pos);MODEL={S,m,c};if(S.bad.length&&P.mode==='copia')ex.push(L('Un foro tondo è troppo vicino al bordo o a un altro foro: l\'ho saltato.','A round hole is too close to the edge or to another hole: skipped.'));if(c.size[0]>220||c.size[1]>220)ex.push(L('Il modello supera 220 mm: potrebbe non stare sul piatto.','The model is larger than 220 mm: it may not fit the plate.'));if(m.warn.includes('bridge'))ex.push(L('Il labbro fa un ponte di ','The lip bridges ')+Math.round(m.span)+L(' mm: meglio attivare i supporti.',' mm: turn supports on.'));if(c.open)ex.push(L('Il modello ha spigoli aperti: prova a cambiare Soglia o Liscia.','The model has open edges: try changing Threshold or Smooth.'));
+  $('stats').textContent=L('Sagoma ','Outline ')+S.size.map(v=>fmt(v,2)).join(' × ')+' mm · '+L('modello ','model ')+c.size.map(v=>fmt(v)).join(' × ')+' mm';$('go').disabled=false;
+  if(three){const{g,cam,ctl}=three;g.children.forEach(o=>{o.geometry.dispose();o.material.dispose();});g.clear();const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.BufferAttribute(m.pos,3));q.computeVertexNormals();g.add(new THREE.Mesh(q,new THREE.MeshStandardMaterial({color:0xd9dde2,roughness:.7})),new THREE.LineSegments(new THREE.EdgesGeometry(q,35),new THREE.LineBasicMaterial({color:0x4a515c})));if(reframe||!three.seen){const b=new THREE.Box3().setFromObject(g),k=b.getCenter(new THREE.Vector3()),s=b.getSize(new THREE.Vector3()).length();ctl.target.copy(k);cam.position.set(k.x+s*.1,k.y+s*1.35,k.z+s*.85);cam.near=s/100;cam.far=s*20;cam.updateProjectionMatrix();three.seen=true;}}}catch(e){console.error(e);if(three)three.g.clear();ex.push(L('Non riesco a creare il modello con questi valori: cambia soglia o misure.','Cannot build the model with these values: change the threshold or the sizes.'));}warn(ex);draw();}
+// ---------- salvataggio ----------
+$('go').textContent=PLATE?L('Metti sul piatto','Add to plate'):L('Salva STL','Save STL');
+const waitR={};let seq=0;if(ORCA)ORCA.onMessage(m=>{if(typeof m==='string'){try{m=JSON.parse(m);}catch(e){return;}}const w=m&&waitR[m.id];if(w){delete waitR[m.id];w(m);}});
+const call=(o,ms=60000)=>new Promise((ok,no)=>{waitR[o.id]=ok;ORCA.postMessage(o);setTimeout(()=>{if(waitR[o.id]){delete waitR[o.id];no(new Error('timeout'));}},ms);});
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s);};
+async function toOrca(name,buf){const u=new Uint8Array(buf),st=1048576,id='s'+(++seq)+'-'+Date.now(),bad=r=>{if(r.type==='placed')throw new Error(r.error||'?');};bad(await call({type:'stl_begin',id,name,size:u.length}));for(let i=0;i<u.length;i+=st)bad(await call({type:'stl_chunk',id,data:b64(u.subarray(i,i+st))}));msg(PLATE?L('Metto il modello sul piatto…','Putting the model on the plate…'):L('Salvo il file… Se Orca chiede il permesso, consentilo.','Saving the file… If Orca asks for permission, allow it.'));const r=await call({type:'stl_end',id},600000);
+ if(r.ok)msg(L('Fatto: il modello è sul piatto, nella scheda Prepara.','Done: the model is on the plate, in the Prepare tab.'));else if(r.saved)msg((r.saved==='downloads'?L('Salvato in Download: ','Saved in Downloads: '):L('Salvato nella cartella del plugin: ','Saved in the plugin folder: '))+r.path+L('. Aprilo con File → Importa.','. Open it with File → Import.'));else msg(L('Non sono riuscito a metterlo sul piatto (','Could not put it on the plate (')+r.error+'). '+(r.path?L('Importalo con File → Importa: ','Import it with File → Import: ')+r.path:''));}
+$('go').onclick=async()=>{if(!MODEL)return;const b=$('go'),name=(NAME.replace(/\.[^.]+$/,'').normalize('NFD').replace(/[^A-Za-z0-9_-]+/g,'_').slice(0,40)||'sagoma')+'_'+P.mode+'.stl',buf=M.toSTL(MODEL.m.pos,P.mode);b.disabled=true;try{if(ORCA)await toOrca(name,buf);else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'model/stl'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg(L('Salvato: ','Saved: ')+name);}}catch(e){msg(L('Errore: ','Error: ')+e.message);}b.disabled=!MODEL;};
+if(ORCA){document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="http"]');if(a){e.preventDefault();ORCA.postMessage({type:'open_url',url:a.href});}},true);addEventListener('keydown',parent.noReload,true);addEventListener('contextmenu',e=>{if(!e.target.closest('input'))e.preventDefault();});}
+// ---------- esempio: una chiave inglese fotografata di sbieco ----------
+function sample(){const t=.5,c=Math.cos(t),s=Math.sin(t),shape=(x,y)=>{const a=(x-148)*c+(y-106)*s,b=-(x-148)*s+(y-106)*c;if(Math.hypot(a+62,b)<5)return false;if(Math.hypot(a+62,b)<12)return true;if(a>-62&&a<50&&Math.abs(b)<8)return true;return Math.hypot(a-60,b)<21&&!(a>56&&Math.abs(b-(a-60)*.27)<9);},W=1400,H=1050,img=M.fakePhoto({W,H,size:[297,210],quad:[[255,150],[1190,175],[1290,900],[130,880]],shape,color:[70,76,88],ss:2,noise:10,light:(u,v)=>.7+.26*u+.05*v,shadow:[1,1.4,.2]}),k=document.createElement('canvas');k.width=W;k.height=H;k.getContext('2d').putImageData(new ImageData(img.data,W,H),0,0);usePhoto(k,L('Esempio (foto finta)','Sample (simulated photo)'));}
+fresh();sample();
+</script>
+</body></html>
