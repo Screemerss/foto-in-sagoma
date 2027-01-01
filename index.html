@@ -112,7 +112,8 @@ canvas#c2{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 <script>
 'use strict';
 const $=i=>document.getElementById(i),M=window.Motore,BOOT=window.ORCA_BOOT||{},ORCA=window.ORCA_BRIDGE||null,PLATE=ORCA&&BOOT.plate!==false;
-const mem={get:k=>{try{return localStorage.getItem('sagoma.'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('sagoma.'+k,v)}catch(e){}}};
+// in Orca la pagina non ha una memoria che duri: le impostazioni le conserva il plugin
+const PREFS={...(BOOT.prefs||{})},mem=ORCA?{get:k=>typeof PREFS[k]==='string'?PREFS[k]:null,set:(k,v)=>{PREFS[k]=String(v);ORCA.setPrefs({...PREFS});}}:{get:k=>{try{return localStorage.getItem('sagoma.'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('sagoma.'+k,v)}catch(e){}}};
 const LANG=BOOT.lang||mem.get('lang')||((navigator.language||'').startsWith('it')?'it':'en'),L=(a,b)=>LANG==='en'?b:a,fmt=(x,d=1)=>x.toFixed(d).replace('.',LANG==='it'?',':'.'),num=v=>parseFloat(String(v).replace(',','.'));
 document.documentElement.lang=LANG;document.title=L('Foto in sagoma','Photo to outline');document.querySelectorAll('[data-i]').forEach(e=>e.textContent=L(...e.dataset.i.split('|')));
 $('lang').textContent=L('EN','IT');$('lang').title=L('Switch to English','Passa all\'italiano');$('lang').onclick=()=>{const l=L('en','it');if(ORCA)ORCA.setLang(l);else{mem.set('lang',l);location.reload();}};
@@ -120,7 +121,8 @@ const V2=p=>p.map(a=>new THREE.Vector2(a[0],a[1]));M.setTriangulate((o,h)=>THREE
 const msg=t=>{$('msg').textContent=t;};
 // ---------- stato ----------
 const DEF={mode:'copia',fmt:'A4',smooth:0,copia:{thick:4,grow:0},vassoio:{gap:.5,depth:10,floor:2,wall:6,notch:22},muro:{gap:.6,depth:8,floor:3,wall:6,lip:25,front:2.4,screw:4.5}};
-let P=structuredClone(DEF);try{const s=JSON.parse(mem.get('p')||'{}');for(const k in DEF)if(typeof s[k]===typeof DEF[k])P[k]=typeof DEF[k]==='object'?{...DEF[k],...s[k]}:s[k];}catch(e){}
+let P=structuredClone(DEF);try{const s=JSON.parse(mem.get('p')||'{}');for(const k in DEF){if(typeof s[k]!==typeof DEF[k]||s[k]===null)continue;if(typeof DEF[k]==='object'){for(const q in DEF[k])if(Number.isFinite(s[k][q]))P[k][q]=s[k][q];}else P[k]=s[k];}}catch(e){}
+if(!['copia','vassoio','muro'].includes(P.mode))P.mode=DEF.mode;if(!M.FOGLI[P.fmt])P.fmt=DEF.fmt;
 const store=()=>mem.set('p',JSON.stringify(P));
 let IMG=null,NAME='',Q=null,SIZE=null,FOUND=false,R=null,D=null,THR=.4,OUT=null,ED=null,MODEL=null,VIEW='foto',TOOL='pan',PEND=null,PHOTO=null,FLAT=null;
 const T2={foto:null,contorno:null}; // zoom e posizione delle due viste 2D

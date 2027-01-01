@@ -7,7 +7,7 @@
 # name = "Photo to Outline · Foto in sagoma"
 # description = "Photograph a flat object on an A4 sheet and get its outline in millimetres: a copy of the part, a fitted tray or a wall holder, straight on the plate. Works offline, the photo never leaves your computer. English / Italiano. Free and open source (MIT) by ScreemersSoftware: https://github.com/Screemerss/foto-in-sagoma"
 # author = "ScreemersSoftware"
-# version = "0.1.0"
+# version = "0.1.1"
 # ///
 """Photo to Outline for OrcaSlicer, by ScreemersSoftware (MIT licence).
 
@@ -227,6 +227,8 @@ class _Core:
                 self._finish(m, reply)
             elif kind == "set_lang":
                 _save_language(m.get("lang"))
+            elif kind == "set_prefs":
+                _save_prefs(m.get("prefs"))
             elif kind == "open_url":
                 _open_link(m.get("url"))
         except Exception as exc:
@@ -331,10 +333,39 @@ def _save_language(lang):
             f.write(lang)
 
 
+def _prefs_file():
+    _remember_storage()
+    return os.path.join(_STORAGE, "settings.json") if _STORAGE else ""
+
+
+def _clean_prefs(prefs):
+    """Only short texts, as the page writes them."""
+    if not isinstance(prefs, dict):
+        return {}
+    return {k: v for k, v in list(prefs.items())[:20]
+            if isinstance(k, str) and isinstance(v, str) and len(k) < 40 and len(v) < 4000}
+
+
+def _load_prefs():
+    try:
+        with open(_prefs_file(), encoding="utf-8") as f:
+            return _clean_prefs(json.load(f))
+    except (OSError, ValueError):  # not saved yet, or damaged: start from the defaults
+        return {}
+
+
+def _save_prefs(prefs):
+    path = _prefs_file()
+    if path:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(_clean_prefs(prefs), f)
+
+
 def _page():
     app = json.dumps(PAGE, ensure_ascii=False).replace("<", "\\u003c")
     lang = json.dumps(_page_language())
-    return SHELL.replace("/*ORCA_PLATE*/", json.dumps(WINDOWS), 1).replace("/*ORCA_LANG*/", lang, 1).replace("/*ORCA_APP*/", app, 1)
+    prefs = json.dumps(_load_prefs()).replace("<", "\\u003c")
+    return SHELL.replace("/*ORCA_PREFS*/", prefs, 1).replace("/*ORCA_PLATE*/", json.dumps(WINDOWS), 1).replace("/*ORCA_LANG*/", lang, 1).replace("/*ORCA_APP*/", app, 1)
 
 
 _PAGES = getattr(orca, "pages", None)
@@ -413,13 +444,14 @@ class OutlinePlugin(orca.base):
 SHELL = r"""<!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>:root{color-scheme:light dark}html,body{margin:0;height:100%;overflow:hidden}
 iframe{border:0;width:100%;height:100%;display:block}</style></head><body><script>
-const APP=/*ORCA_APP*/;const plate=/*ORCA_PLATE*/;let lang=/*ORCA_LANG*/,handler=null;
+const APP=/*ORCA_APP*/;const plate=/*ORCA_PLATE*/;let lang=/*ORCA_LANG*/,prefs=/*ORCA_PREFS*/,handler=null;
 const host=(window.orca&&typeof window.orca.postMessage==='function')?window.orca:null;
 if(host&&typeof host.onMessage==='function')host.onMessage(m=>{if(handler)handler(m);});
 window.ORCA_BRIDGE=host&&{postMessage:m=>host.postMessage(m),onMessage:f=>{handler=f;},
+ setPrefs:p=>{prefs=p;host.postMessage({type:'set_prefs',prefs:p});},
  setLang:l=>{lang=l;host.postMessage({type:'set_lang',lang:l});setTimeout(show,0);}};
 function show(){handler=null;const f=document.createElement('iframe');
- f.srcdoc=APP.replace('<!--ORCA_BOOT-->',()=>'<script>window.ORCA_BOOT='+JSON.stringify({lang,plate})+';window.ORCA_BRIDGE=parent.ORCA_BRIDGE;<'+'/script>');
+ f.srcdoc=APP.replace('<!--ORCA_BOOT-->',()=>'<script>window.ORCA_BOOT='+JSON.stringify({lang,plate,prefs}).replace(/</g,'\\u003c')+';window.ORCA_BRIDGE=parent.ORCA_BRIDGE;<'+'/script>');
  const old=document.querySelector('iframe');if(old)old.remove();document.body.appendChild(f);f.focus();}
 window.noReload=e=>{const k=(e.key||'').toLowerCase();if(k==='f5'||((e.ctrlKey||e.metaKey)&&k==='r')||(e.altKey&&(k==='arrowleft'||k==='arrowright')))e.preventDefault();};
 addEventListener('keydown',noReload,true);show();
@@ -1867,7 +1899,8 @@ canvas#c2{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 <script>
 'use strict';
 const $=i=>document.getElementById(i),M=window.Motore,BOOT=window.ORCA_BOOT||{},ORCA=window.ORCA_BRIDGE||null,PLATE=ORCA&&BOOT.plate!==false;
-const mem={get:k=>{try{return localStorage.getItem('sagoma.'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('sagoma.'+k,v)}catch(e){}}};
+// in Orca la pagina non ha una memoria che duri: le impostazioni le conserva il plugin
+const PREFS={...(BOOT.prefs||{})},mem=ORCA?{get:k=>typeof PREFS[k]==='string'?PREFS[k]:null,set:(k,v)=>{PREFS[k]=String(v);ORCA.setPrefs({...PREFS});}}:{get:k=>{try{return localStorage.getItem('sagoma.'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('sagoma.'+k,v)}catch(e){}}};
 const LANG=BOOT.lang||mem.get('lang')||((navigator.language||'').startsWith('it')?'it':'en'),L=(a,b)=>LANG==='en'?b:a,fmt=(x,d=1)=>x.toFixed(d).replace('.',LANG==='it'?',':'.'),num=v=>parseFloat(String(v).replace(',','.'));
 document.documentElement.lang=LANG;document.title=L('Foto in sagoma','Photo to outline');document.querySelectorAll('[data-i]').forEach(e=>e.textContent=L(...e.dataset.i.split('|')));
 $('lang').textContent=L('EN','IT');$('lang').title=L('Switch to English','Passa all\'italiano');$('lang').onclick=()=>{const l=L('en','it');if(ORCA)ORCA.setLang(l);else{mem.set('lang',l);location.reload();}};
@@ -1875,7 +1908,8 @@ const V2=p=>p.map(a=>new THREE.Vector2(a[0],a[1]));M.setTriangulate((o,h)=>THREE
 const msg=t=>{$('msg').textContent=t;};
 // ---------- stato ----------
 const DEF={mode:'copia',fmt:'A4',smooth:0,copia:{thick:4,grow:0},vassoio:{gap:.5,depth:10,floor:2,wall:6,notch:22},muro:{gap:.6,depth:8,floor:3,wall:6,lip:25,front:2.4,screw:4.5}};
-let P=structuredClone(DEF);try{const s=JSON.parse(mem.get('p')||'{}');for(const k in DEF)if(typeof s[k]===typeof DEF[k])P[k]=typeof DEF[k]==='object'?{...DEF[k],...s[k]}:s[k];}catch(e){}
+let P=structuredClone(DEF);try{const s=JSON.parse(mem.get('p')||'{}');for(const k in DEF){if(typeof s[k]!==typeof DEF[k]||s[k]===null)continue;if(typeof DEF[k]==='object'){for(const q in DEF[k])if(Number.isFinite(s[k][q]))P[k][q]=s[k][q];}else P[k]=s[k];}}catch(e){}
+if(!['copia','vassoio','muro'].includes(P.mode))P.mode=DEF.mode;if(!M.FOGLI[P.fmt])P.fmt=DEF.fmt;
 const store=()=>mem.set('p',JSON.stringify(P));
 let IMG=null,NAME='',Q=null,SIZE=null,FOUND=false,R=null,D=null,THR=.4,OUT=null,ED=null,MODEL=null,VIEW='foto',TOOL='pan',PEND=null,PHOTO=null,FLAT=null;
 const T2={foto:null,contorno:null}; // zoom e posizione delle due viste 2D

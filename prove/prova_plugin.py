@@ -26,7 +26,13 @@ assert os.path.dirname(placed[0]) == os.path.join(tmp, "stl"), placed
 page.on_message({"type": "stl_begin", "id": "b", "name": "b.stl", "size": 9}); page.on_message({"type": "stl_end", "id": "b"})
 assert out[-1]["ok"] is False, "file incompleto accettato"
 page.on_message({"type": "set_lang", "lang": "en"}); assert m._page_language() == "en" and page.get_name() == "Foto in sagoma"
-host = """<script>window.GOT={parts:[],log:[]};let H;window.orca={onMessage:f=>H=f,postMessage:m=>{GOT.log.push(m.type+(m.url||m.lang||''));if(m.type==='stl_begin')GOT.meta=m;if(m.type==='stl_chunk')GOT.parts.push(atob(m.data));
+page.on_message({"type": "set_prefs", "prefs": {"p": '{"mode":"muro","x":"</script>"}', "dia": "5", "n": 3}})
+assert m._load_prefs() == {"p": '{"mode":"muro","x":"</script>"}', "dia": "5"}, m._load_prefs()
+assert "</script>" not in page.get_ui().split("prefs=")[1].split(",handler")[0]
+open(m._prefs_file(), "w").write("{rotto"); assert m._load_prefs() == {} and page.get_ui()
+page.on_message({"type": "set_prefs", "prefs": {"p": '{"mode":"vassoio","fmt":"A4","vassoio":{"depth":17,"wall":null},"muro":{"lip":33}}', "dia": "5.5"}})
+ui = page.get_ui()
+host = """<script>window.GOT={parts:[],log:[]};let H;window.orca={onMessage:f=>H=f,postMessage:m=>{GOT.log.push(m.type+(m.url||m.lang||''));if(m.type==='set_prefs')GOT.prefs=m.prefs;if(m.type==='stl_begin')GOT.meta=m;if(m.type==='stl_chunk')GOT.parts.push(atob(m.data));
 if(m.type==='stl_end')setTimeout(()=>H({type:'placed',id:m.id,ok:true,path:'x'}),50);else if(m.id)setTimeout(()=>H({type:'stl_ack',id:m.id}),5);}};</script>"""
 with open(os.path.join(ROOT, "prove", "guscio.html"), "w", encoding="utf-8") as f: f.write(ui.replace("<head>", "<head>" + host, 1))
 print("PLUGIN OK")

@@ -7,20 +7,21 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, "orca", "dist")
-PLUGIN_VERSION = "0.1.0"
+PLUGIN_VERSION = "0.1.1"
 
 # Orca carica la pagina da una stringa, senza indirizzo: ricaricarla lascerebbe la scheda
 # bianca. Per questo l'app gira in un iframe che questo guscio puo ridisegnare.
 SHELL = r"""<!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>:root{color-scheme:light dark}html,body{margin:0;height:100%;overflow:hidden}
 iframe{border:0;width:100%;height:100%;display:block}</style></head><body><script>
-const APP=/*ORCA_APP*/;const plate=/*ORCA_PLATE*/;let lang=/*ORCA_LANG*/,handler=null;
+const APP=/*ORCA_APP*/;const plate=/*ORCA_PLATE*/;let lang=/*ORCA_LANG*/,prefs=/*ORCA_PREFS*/,handler=null;
 const host=(window.orca&&typeof window.orca.postMessage==='function')?window.orca:null;
 if(host&&typeof host.onMessage==='function')host.onMessage(m=>{if(handler)handler(m);});
 window.ORCA_BRIDGE=host&&{postMessage:m=>host.postMessage(m),onMessage:f=>{handler=f;},
+ setPrefs:p=>{prefs=p;host.postMessage({type:'set_prefs',prefs:p});},
  setLang:l=>{lang=l;host.postMessage({type:'set_lang',lang:l});setTimeout(show,0);}};
 function show(){handler=null;const f=document.createElement('iframe');
- f.srcdoc=APP.replace('<!--ORCA_BOOT-->',()=>'<script>window.ORCA_BOOT='+JSON.stringify({lang,plate})+';window.ORCA_BRIDGE=parent.ORCA_BRIDGE;<'+'/script>');
+ f.srcdoc=APP.replace('<!--ORCA_BOOT-->',()=>'<script>window.ORCA_BOOT='+JSON.stringify({lang,plate,prefs}).replace(/</g,'\\u003c')+';window.ORCA_BRIDGE=parent.ORCA_BRIDGE;<'+'/script>');
  const old=document.querySelector('iframe');if(old)old.remove();document.body.appendChild(f);f.focus();}
 window.noReload=e=>{const k=(e.key||'').toLowerCase();if(k==='f5'||((e.ctrlKey||e.metaKey)&&k==='r')||(e.altKey&&(k==='arrowleft'||k==='arrowright')))e.preventDefault();};
 addEventListener('keydown',noReload,true);show();

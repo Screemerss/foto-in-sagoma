@@ -227,6 +227,8 @@ class _Core:
                 self._finish(m, reply)
             elif kind == "set_lang":
                 _save_language(m.get("lang"))
+            elif kind == "set_prefs":
+                _save_prefs(m.get("prefs"))
             elif kind == "open_url":
                 _open_link(m.get("url"))
         except Exception as exc:
@@ -321,10 +323,39 @@ def _save_language(lang):
             f.write(lang)
 
 
+def _prefs_file():
+    _remember_storage()
+    return os.path.join(_STORAGE, "settings.json") if _STORAGE else ""
+
+
+def _clean_prefs(prefs):
+    """Only short texts, as the page writes them."""
+    if not isinstance(prefs, dict):
+        return {}
+    return {k: v for k, v in list(prefs.items())[:20]
+            if isinstance(k, str) and isinstance(v, str) and len(k) < 40 and len(v) < 4000}
+
+
+def _load_prefs():
+    try:
+        with open(_prefs_file(), encoding="utf-8") as f:
+            return _clean_prefs(json.load(f))
+    except (OSError, ValueError):  # not saved yet, or damaged: start from the defaults
+        return {}
+
+
+def _save_prefs(prefs):
+    path = _prefs_file()
+    if path:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(_clean_prefs(prefs), f)
+
+
 def _page():
     app = json.dumps(PAGE, ensure_ascii=False).replace("<", "\\u003c")
     lang = json.dumps(_page_language())
-    return SHELL.replace("/*ORCA_PLATE*/", json.dumps(WINDOWS), 1).replace("/*ORCA_LANG*/", lang, 1).replace("/*ORCA_APP*/", app, 1)
+    prefs = json.dumps(_load_prefs()).replace("<", "\\u003c")
+    return SHELL.replace("/*ORCA_PREFS*/", prefs, 1).replace("/*ORCA_PLATE*/", json.dumps(WINDOWS), 1).replace("/*ORCA_LANG*/", lang, 1).replace("/*ORCA_APP*/", app, 1)
 
 
 _PAGES = getattr(orca, "pages", None)
